@@ -57,6 +57,7 @@ class SecurityRouteWhitelistTest {
             Map.entry("GET /skaiciuokle", Access.PUBLIC),
             Map.entry("POST /calculate", Access.PUBLIC),
             Map.entry("GET /straipsniai/30-proc-ar-faktines-islaidos", Access.PUBLIC),
+            Map.entry("GET /straipsniai/kiek-atsideti-mokesciams-2027", Access.PUBLIC),
             Map.entry("GET /privatumas", Access.PUBLIC),
             Map.entry("GET /taupymo-tikslai", Access.PUBLIC),
             Map.entry("GET /error", Access.PUBLIC),

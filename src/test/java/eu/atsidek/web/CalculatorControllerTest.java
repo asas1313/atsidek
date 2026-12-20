@@ -115,4 +115,10 @@ class CalculatorControllerTest {
         mvc.perform(get("/straipsniai/30-proc-ar-faktines-islaidos")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("4 876,31 €")));
     }
+
+    @Test
+    void article2027Renders() throws Exception {
+        mvc.perform(get("/straipsniai/kiek-atsideti-mokesciams-2027")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("208,80 €")));
+    }
 }
