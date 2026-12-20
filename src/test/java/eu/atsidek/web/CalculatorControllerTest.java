@@ -38,6 +38,45 @@ class CalculatorControllerTest {
     }
 
     @Test
+    void defaultYearIs2027WithProvisionalSodraNote() throws Exception {
+        mvc.perform(get("/skaiciuokle"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Rezultatas, 2027 m.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("86,90")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("dar nepaskelbė")));
+    }
+
+    @Test
+    void year2026StillAvailable() throws Exception {
+        mvc.perform(post("/calculate").header("HX-Request", "true").param("revenue", "12000").param("year", "2026"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Rezultatas, 2026 m.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("2 332,27 €")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("dar nepaskelbė"))));
+    }
+
+    @Test
+    void childCreditShownFor2027() throws Exception {
+        mvc.perform(post("/calculate").header("HX-Request", "true").param("revenue", "30000").param("year", "2027")
+                        .param("children", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("4 457,90 €")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Vaiko GPM kreditas")));
+    }
+
+    @Test
+    void badYearAndChildrenFallBackToDefaults() throws Exception {
+        mvc.perform(post("/calculate").header("HX-Request", "true").param("revenue", "30000")
+                        .param("year", "1999").param("children", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Rezultatas, 2027 m.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("4 875,50 €")));
+        mvc.perform(post("/calculate").header("HX-Request", "true").param("revenue", "30000")
+                        .param("year", "abc").param("children", "xyz"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void privacyPageRenders() throws Exception {
         mvc.perform(get("/privatumas"))
                 .andExpect(status().isOk())

@@ -5,6 +5,7 @@ import eu.atsidek.engine.ExpenseMethod;
 import eu.atsidek.engine.TaxComparison;
 import eu.atsidek.engine.TaxEngine;
 import eu.atsidek.engine.TaxInput;
+import eu.atsidek.engine.TaxRules;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,6 @@ public class TaxApiController {
 
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("100000000");
 
-    private final TaxEngine engine = TaxEngine.forYear2026();
     private final ContextTokenService contextTokenService;
 
     public TaxApiController(ContextTokenService contextTokenService) {
@@ -45,7 +45,8 @@ public class TaxApiController {
     /**
      * Užklausa be tylaus „taisymo“: {@link TaxInput} neigiamas sumas pakeistų nuliu, todėl čia jas atmetame.
      * Neprivalomi laukai: method (nenaudojamas palyginime), actualExpenses, otherIncome (0),
-     * pensionAccumulation (false), psdMinMonths (12).
+     * pensionAccumulation (false), psdMinMonths (12), year ({@link TaxRules#DEFAULT_YEAR}), children (0; vaiko
+     * GPM kreditas taikomas tik nuo 2027 m.).
      */
     public record CompareRequest(
             BigDecimal ivRevenue,
@@ -53,7 +54,9 @@ public class TaxApiController {
             BigDecimal actualExpenses,
             BigDecimal otherIncome,
             Boolean pensionAccumulation,
-            Integer psdMinMonths) {
+            Integer psdMinMonths,
+            Integer year,
+            Integer children) {
     }
 
     @PostMapping("/compare")
@@ -71,16 +74,24 @@ public class TaxApiController {
         if (months != null && (months < 0 || months > 12)) {
             errors.add("psdMinMonths turi būti 0–12");
         }
+        if (req.year() != null && !TaxRules.isSupported(req.year())) {
+            errors.add("year turi būti vienas iš " + TaxRules.supportedYears());
+        }
+        if (req.children() != null && (req.children() < 0 || req.children() > TaxInput.MAX_CHILDREN)) {
+            errors.add("children turi būti 0–" + TaxInput.MAX_CHILDREN);
+        }
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, String.join("; ", errors));
         }
+        TaxEngine engine = TaxEngine.forYear(req.year() == null ? TaxRules.DEFAULT_YEAR : req.year());
         return engine.compare(new TaxInput(
                 req.ivRevenue(),
                 req.method(),
                 req.actualExpenses(),
                 req.otherIncome(),
                 Boolean.TRUE.equals(req.pensionAccumulation()),
-                months == null ? 12 : months));
+                months == null ? 12 : months,
+                req.children() == null ? 0 : req.children()));
     }
 
     /**

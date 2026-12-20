@@ -3,7 +3,9 @@ package eu.atsidek.engine;
 import java.math.BigDecimal;
 
 /**
- * @param gpm         GPM nuo IV pajamų
+ * @param gpm         GPM nuo IV pajamų, jau atėmus vaiko kreditą
+ * @param childCredit     vaiko kreditas (2027 m. ir vėliau), kuriuo sumažintas {@code gpm}; pritaikomas tik metinėje
+ *                        deklaracijoje
  * @param extraGpm        papildomas GPM nuo kitų pajamų, atsirandantis dėl sumavimo (darbdavys išskaičiuoja 20 %,
  *                        o dalis pajamų patenka į 25/32 % ribas); jį reikia sumokėti deklaruojant
  * @param netMonthlyIncome grynosios mėnesio pajamos po mokesčių atsidėjimo IR vartotojo nurodytų
@@ -29,6 +31,7 @@ public record TaxResult(
         BigDecimal pensionAccumulation,
         BigDecimal gpmBase,
         BigDecimal gpm,
+        BigDecimal childCredit,
         BigDecimal extraGpm,
         BigDecimal total,
         BigDecimal monthlyReserve,
