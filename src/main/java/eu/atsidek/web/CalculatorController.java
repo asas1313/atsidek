@@ -43,6 +43,11 @@ public class CalculatorController {
         return "straipsnis-30-proc";
     }
 
+    @GetMapping("/straipsniai/kiek-atsideti-mokesciams-2027")
+    public String article2027() {
+        return "straipsnis-2027";
+    }
+
     @GetMapping("/privatumas")
     public String privacy(Model model,
                           @Value("${atsidek.controller-name:[PRIVALOMA UŽPILDYTI: valdytojo pavadinimas]}") String name,

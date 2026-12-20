@@ -42,7 +42,7 @@ class AuthTest {
 
     @Test
     void pagesShowBuildVersion() throws Exception {
-        for (String p : new String[] {"/skaiciuokle", "/privatumas", "/straipsniai/30-proc-ar-faktines-islaidos"}) {
+        for (String p : new String[] {"/skaiciuokle", "/privatumas", "/straipsniai/30-proc-ar-faktines-islaidos", "/straipsniai/kiek-atsideti-mokesciams-2027"}) {
             assertThat(mvc.perform(get(p)).andReturn().getResponse().getContentAsString()).contains("Versija ");
         }
     }
