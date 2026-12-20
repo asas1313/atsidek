@@ -85,6 +85,29 @@ class TaxApiControllerTest {
     }
 
     @Test
+    void defaultsTo2027AndAcceptsYearAndChildren() throws Exception {
+        compare("{\"ivRevenue\":12000}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.flat.ruleYear").value(2027))
+                .andExpect(jsonPath("$.flat.total").value(2409.31));
+        compare("{\"ivRevenue\":12000,\"year\":2026}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.flat.ruleYear").value(2026))
+                .andExpect(jsonPath("$.flat.total").value(2332.27));
+        compare("{\"ivRevenue\":30000,\"year\":2027,\"children\":2}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.flat.childCredit").value(417.60))
+                .andExpect(jsonPath("$.flat.total").value(4457.90));
+    }
+
+    @Test
+    void rejectsUnsupportedYearAndBadChildren() throws Exception {
+        compare("{\"ivRevenue\":1000,\"year\":2025}").andExpect(status().isBadRequest());
+        compare("{\"ivRevenue\":1000,\"children\":-1}").andExpect(status().isBadRequest());
+        compare("{\"ivRevenue\":1000,\"children\":21}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsUnknownField() throws Exception {
         compare("{\"ivRevenue\":1000,\"bogusField\":123}").andExpect(status().isBadRequest());
     }

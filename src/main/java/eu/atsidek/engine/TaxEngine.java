@@ -18,6 +18,14 @@ public final class TaxEngine {
         return new TaxEngine(TaxRules.RULES_2026);
     }
 
+    public static TaxEngine forYear(int year) {
+        return new TaxEngine(TaxRules.forYear(year));
+    }
+
+    public TaxRules rules() {
+        return rules;
+    }
+
     public TaxComparison compare(TaxInput in) {
         TaxResult flat = calculate(in.withMethod(ExpenseMethod.FLAT_30));
         TaxResult actual = calculate(in.withMethod(ExpenseMethod.ACTUAL));
@@ -49,7 +57,11 @@ public final class TaxEngine {
         // GPM: taikant 30 % metodą Sodros įmokos iš GPM bazės neatimamos, taikant faktines išlaidas – atimamos
         BigDecimal deduction = in.method() == ExpenseMethod.ACTUAL ? vsd.add(psd).add(pension) : BigDecimal.ZERO;
         BigDecimal gpmBase = taxable.subtract(deduction).max(BigDecimal.ZERO);
-        BigDecimal gpm = ivGpm(gpmBase);
+        BigDecimal gpmBeforeChildCredit = ivGpm(gpmBase);
+        // Vaiko kreditas mažina tik GPM nuo IV pajamų ir ne daugiau nei jis pats
+        BigDecimal childCredit = rules.childCredit().multiply(BigDecimal.valueOf(in.children()))
+                .min(gpmBeforeChildCredit.max(BigDecimal.ZERO));
+        BigDecimal gpm = gpmBeforeChildCredit.subtract(childCredit);
         BigDecimal extra = extraGpmOnOther(gpmBase, in.otherIncome());
 
         BigDecimal total = gpm.add(extra).add(vsd).add(psd).add(pension);
@@ -61,7 +73,7 @@ public final class TaxEngine {
                 rules.year(), in.method(),
                 r(revenue), r(expenses), r(taxable), r(base),
                 r(vsd), r(psd), r(pension),
-                r(gpmBase), r(gpm), r(extra), r(total),
+                r(gpmBase), r(gpm), r(childCredit), r(extra), r(total),
                 r(total.divide(MONTHS, 10, RoundingMode.HALF_UP)),
                 effective.setScale(4, RoundingMode.HALF_UP),
                 ceilingHit,

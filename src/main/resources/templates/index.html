@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Atsidėk – IV mokesčių skaičiuoklė 2026</title>
-    <meta name="description" content="Kiek atsidėti mokesčiams individualioje veikloje 2026 m.? Nemokama skaičiuoklė su GPM, VSD ir PSD išskaidymu, be registracijos.">
+    <title>Atsidėk – IV mokesčių skaičiuoklė 2027 ir 2026</title>
+    <meta name="description" content="Kiek atsidėti mokesčiams individualioje veikloje 2027 ir 2026 m.? Nemokama skaičiuoklė su GPM, VSD ir PSD išskaidymu, vaiko lengvata, be registracijos.">
     <link rel="canonical" href="https://atsidek.eu/skaiciuokle">
     <meta name="robots" content="index,follow">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="lt_LT">
     <meta property="og:site_name" content="Atsidėk">
     <meta property="og:url" content="https://atsidek.eu/skaiciuokle">
-    <meta property="og:title" content="Atsidėk – IV mokesčių skaičiuoklė 2026">
-    <meta property="og:description" content="Kiek atsidėti mokesčiams individualioje veikloje 2026 m.? GPM, VSD ir PSD išskaidymas, 30 % ir faktinių išlaidų palyginimas.">
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atsidėk","url":"https://atsidek.eu/skaiciuokle","description":"Individualios veiklos mokesčių skaičiuoklė 2026 m.: GPM, VSD, PSD.","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+    <meta property="og:title" content="Atsidėk – IV mokesčių skaičiuoklė 2027 ir 2026">
+    <meta property="og:description" content="Kiek atsidėti mokesčiams individualioje veikloje 2027 ir 2026 m.? GPM, VSD ir PSD išskaidymas, 30 % ir faktinių išlaidų palyginimas.">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Atsidėk","url":"https://atsidek.eu/skaiciuokle","description":"Individualios veiklos mokesčių skaičiuoklė 2027 ir 2026 m.: GPM, VSD, PSD.","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"lt","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
     <link rel="stylesheet" href="/style.css">
     <script src="/htmx.min.js"></script>
 </head>
@@ -26,7 +26,13 @@
 
 <main>
     <form id="calc" class="card" method="post" action="/calculate" hx-post="/calculate" hx-trigger="input delay:250ms, change" hx-target="#result" hx-swap="outerHTML">
-        <h2>Tavo 2026 m. pajamos</h2>
+        <h2>Tavo pajamos</h2>
+
+        <label>Mokestiniai metai
+            <select name="year">
+                <option th:each="y : ${years}" th:value="${y}" th:text="${y} + ' m.'" th:selected="${y == form.year}"></option>
+            </select>
+        </label>
 
         <label>Numatomos metinės IV pajamos (€)
             <input type="text" name="revenue" th:value="${form.revenue}" inputmode="decimal" autocomplete="off">
@@ -62,17 +68,24 @@
             </label>
         </fieldset>
 
+        <label>Vaikai, už kuriuos taikysi GPM lengvatą (nuo 2027 m.)
+            <input type="number" name="children" th:value="${form.children}" min="0" max="20" step="1" inputmode="numeric">
+            <span class="small">208,80 € GPM kreditas už vaiką iki 18 m. (iki 23 m., jei mokosi bendrojo ugdymo įstaigoje).
+                Už tą patį vaiką taiko tik vienas iš tėvų. 2026 m. ši lengvata netaikoma.</span>
+        </label>
+
         <label class="inline"><input type="checkbox" name="pillar2" value="true" th:checked="${form.pillar2}"> Dalyvauju II pakopos pensijų kaupime</label>
         <button type="submit">Skaičiuoti</button>
     </form>
 
     <section id="result" class="card result" th:fragment="result">
-        <h2>Rezultatas</h2>
+        <h2 th:text="'Rezultatas, ' + ${rules.year} + ' m.'">Rezultatas</h2>
         <p class="big">Iš viso mokesčių: <strong th:text="${#numbers.formatDecimal(r.total, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'">0 €</strong></p>
         <p class="big2">Atsidėk kas mėnesį: <strong th:text="${#numbers.formatDecimal(r.monthlyReserve, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'">0 €</strong></p>
 
         <table>
             <tr><td>Apmokestinamosios IV pajamos</td><td th:text="${#numbers.formatDecimal(r.taxableIncome, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></td></tr>
+            <tr th:if="${r.childCredit.signum() > 0}"><td>Vaiko GPM kreditas (pritaikomas deklaruojant)</td><td th:text="'− ' + ${#numbers.formatDecimal(r.childCredit, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></td></tr>
             <tr><td>GPM</td><td th:text="${#numbers.formatDecimal(r.gpm, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></td></tr>
             <tr th:if="${r.extraGpm.signum() > 0}"><td>Papildomas GPM nuo kitų pajamų (sumavimas)</td><td th:text="${#numbers.formatDecimal(r.extraGpm, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></td></tr>
             <tr><td>VSD</td><td th:text="${#numbers.formatDecimal(r.vsd, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></td></tr>
@@ -88,6 +101,9 @@
                (<span th:text="${#numbers.formatDecimal(r.sodraBase, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></span>).
                <span th:text="${r.method.name() == 'ACTUAL' ? 'GPM skaičiuojamas nuo likusios sumos po Sodros įmokų' : 'GPM skaičiuojamas nuo apmokestinamųjų pajamų (Sodros įmokos taikant 30 % metodą neatimamos)'}"></span>
                (<span th:text="${#numbers.formatDecimal(r.gpmBase, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></span>).</p>
+            <p th:if="${r.childCredit.signum() > 0}">Vaiko lengvata sumažins GPM tik metinėje deklaracijoje, todėl per metus
+               ją gali palikti kaip atsargą: be lengvatos atsidėtum
+               <b th:text="${#numbers.formatDecimal((r.total + r.childCredit) / 12, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></b> per mėnesį.</p>
             <p th:if="${r.sodraCeilingHit}">Pasiektos Sodros įmokų lubos (43 VDU), todėl didesnės pajamos Sodros įmokų nebedidina.</p>
             <p th:if="${hasActual}">
                 Palyginimas: 30 % metodu – <b th:text="${#numbers.formatDecimal(c.flat.total, 1, 'WHITESPACE', 2, 'COMMA')} + ' €'"></b>,
@@ -101,14 +117,15 @@
             <ul>
                 <li><b>Pirmųjų veiklos metų lengvata.</b> Teisė nemokėti VSD pirmaisiais metais nevertinama – rodomos pilnos įmokos.</li>
                 <li><b>Pensininkų išimtys.</b> Jei gauni pensiją, tavo VSD/PSD gali skirtis nuo čia rodomų.</li>
-                <li><b>PSD draudimas kitur.</b> Minimali PSD įmoka (80,48 € per mėnesį) skaičiuojama tik nurodytiems mėnesiams. PSD nuo pajamų (6,98 %) vis tiek skaičiuojama, jei ji didesnė už minimumą.</li>
+                <li><b>PSD draudimas kitur.</b> Minimali PSD įmoka (<span th:text="${#numbers.formatDecimal(rules.minMonthlyPsd, 1, 'WHITESPACE', 2, 'COMMA')}">80,48</span> € per mėnesį) skaičiuojama tik nurodytiems mėnesiams. PSD nuo pajamų (6,98 %) vis tiek skaičiuojama, jei ji didesnė už minimumą.</li>
                 <li><b>Ankstesnių metų nuostoliai, užsienio pajamos, jau sumokėtos įmokos</b> – nevertinami.</li>
                 <li><b>Kitos pajamos</b> laikomos jau apmokestintomis (pvz. darbo užmokestis – pajamų mokestį išskaičiuoja darbdavys 20 %); rodomas tik papildomas GPM dėl pajamų sumavimo.</li>
             </ul>
             <h3>PVM</h3>
             <p>Skaičiuoklė <b>PVM neskaičiuoja</b> ir laiko, kad nesi PVM mokėtojas. Privalai registruotis PVM mokėtoju ir skaičiuoti PVM, kai Lietuvoje teikiamų prekių ar paslaugų atlygis per paskutinius 12 mėnesių viršija PVM įstatymo 71 straipsnyje nustatytą ribą (šiuo metu 45 000 €; ruošiamas ribos didinimas, todėl <a href="https://www.vmi.lt" rel="noopener">tikrink galiojančią ribą vmi.lt</a>), arba numatai ją viršyti per einamuosius metus. Registracija gali būti privaloma ir žemiau ribos, pvz. teikiant tam tikras paslaugas kitų ES šalių verslui ar perkant paslaugas iš jų. PVM mokėtojui šie skaičiai netinka.</p>
         </div>
-        <p class="note">Skaičiavimai orientaciniai (2026 m. taisyklės, VDU 2 312,15 €), jie nėra mokesčių ar buhalterinė konsultacija. Galutinę sumą nustato VMI ir Sodra.</p>
+        <p class="note" th:if="${rules.sodraProvisional}">„Sodra“ <span th:text="${rules.year}">2027</span> m. VSD tarifų ir VDU dar nepaskelbė, todėl VSD ir Sodros lubos kol kas skaičiuojamos pagal 2026 m. dydžius. Paskelbus atnaujinsime.</p>
+        <p class="note">Skaičiavimai orientaciniai (<span th:text="${rules.year}">2026</span> m. taisyklės, VDU <span th:text="${#numbers.formatDecimal(rules.vdu, 1, 'WHITESPACE', 2, 'COMMA')}">2 312,15</span> €), jie nėra mokesčių ar buhalterinė konsultacija. Galutinę sumą nustato VMI ir Sodra.</p>
     </section>
 </main>
 <footer><p>© Atsidėk · planavimo įrankis, ne apskaitos programa. · <a href="/straipsniai/30-proc-ar-faktines-islaidos">30 % ar faktinės išlaidos?</a> · <a href="/straipsniai/kiek-atsideti-mokesciams-2027">Kiek atsidėti 2027 m.?</a> · <a href="/privatumas">Privatumo politika</a></p></footer>

@@ -3,6 +3,7 @@ package eu.atsidek.web;
 import java.math.BigDecimal;
 import eu.atsidek.engine.ExpenseMethod;
 import eu.atsidek.engine.TaxInput;
+import eu.atsidek.engine.TaxRules;
 
 /** Formos laukai laikomi tekstu, kad „12 000,50“ ir panašūs įvedimai nesukeltų klaidos. */
 public class CalculatorForm {
@@ -14,10 +15,33 @@ public class CalculatorForm {
     private boolean pillar2;
     private int psdFrom = 1;
     private int psdTo = 12;
+    private String year = String.valueOf(TaxRules.DEFAULT_YEAR);
+    private String children = "";
 
     public TaxInput toInput() {
         ExpenseMethod m = "ACTUAL".equals(method) ? ExpenseMethod.ACTUAL : ExpenseMethod.FLAT_30;
-        return new TaxInput(parse(revenue), m, parse(actualExpenses), parse(otherIncome), pillar2, psdMonths());
+        return new TaxInput(parse(revenue), m, parse(actualExpenses), parse(otherIncome), pillar2, psdMonths(), getChildren());
+    }
+
+    /** Nepalaikomi ar neteisingi metai (pvz. ranka pakeistas URL) pakeičiami numatytaisiais. */
+    public int getYear() {
+        int y = parseInt(year, TaxRules.DEFAULT_YEAR);
+        return TaxRules.isSupported(y) ? y : TaxRules.DEFAULT_YEAR;
+    }
+    public void setYear(String year) { this.year = year; }
+    /** Tuščias ar neteisingas laukas = 0 vaikų; ribojama 0–{@link TaxInput#MAX_CHILDREN}. */
+    public int getChildren() { return Math.max(0, Math.min(TaxInput.MAX_CHILDREN, parseInt(children, 0))); }
+    public void setChildren(String children) { this.children = children; }
+
+    private static int parseInt(String s, int fallback) {
+        if (s == null || s.isBlank()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     /** Mėnesių skaičius nuo–iki imtinai, kai taikomas minimalus PSD. */

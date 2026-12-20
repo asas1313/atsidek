@@ -30,8 +30,6 @@ public class SummaryService {
 
     private final BankStore store;
     private final CurrentUser currentUser;
-    private final TaxEngine engine = TaxEngine.forYear2026();
-    private final TaxRules rules = TaxRules.RULES_2026;
 
     public SummaryService(BankStore store, CurrentUser currentUser) {
         this.store = store;
@@ -39,7 +37,7 @@ public class SummaryService {
     }
 
     /** Metinis mokesčių įvertis (GPM + Sodra) pagal geresnį iš dviejų išlaidų metodų. */
-    BigDecimal estimate(BigDecimal business, BigDecimal salary, int psdMonths) {
+    private static BigDecimal estimate(TaxEngine engine, BigDecimal business, BigDecimal salary, int psdMonths) {
         TaxInput in = new TaxInput(business, null, BigDecimal.ZERO, salary, false, psdMonths);
         return engine.compare(in).better().total();
     }
@@ -48,6 +46,8 @@ public class SummaryService {
 
     /** Rodoma „iki šiol“: iki einamojo mėnesio (ar paskutinio mėnesio su pajamomis, jei jis vėlesnis). */
     public Summary summary(int year, LocalDate today) {
+        TaxEngine engine = TaxEngine.forYear(year);
+        TaxRules rules = engine.rules();
         List<BankStore.MonthSum> sums = store.confirmedMonthlySums(currentUser.id(), year);
         int psdFrom = psdFrom(year), psdTo = psdTo(year);
         List<Month> months = new ArrayList<>();
@@ -62,7 +62,7 @@ public class SummaryService {
             // Kol dar nėra jokių pajamų, variklis PSD nemoka – bet minimalus PSD už pasirinktus mėnesius vis tiek atidedamas.
             BigDecimal tax = ytdB.signum() == 0 && ytdS.signum() == 0
                     ? rules.minMonthlyPsd().multiply(BigDecimal.valueOf(psdMonths))
-                    : estimate(ytdB, ytdS, psdMonths);
+                    : estimate(engine, ytdB, ytdS, psdMonths);
             Month row = new Month(m, b, s, ytdB, ytdS, tax, tax.subtract(prevTax).setScale(2, RoundingMode.HALF_UP));
             months.add(row);
             if (row.hasData()) headline = row;

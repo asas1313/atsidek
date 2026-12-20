@@ -2,6 +2,7 @@ package eu.atsidek.web;
 
 import eu.atsidek.engine.TaxComparison;
 import eu.atsidek.engine.TaxEngine;
+import eu.atsidek.engine.TaxRules;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 @Controller
 public class CalculatorController {
-
-    private final TaxEngine engine = TaxEngine.forYear2026();
 
     /**
      * Pagrindinis puslapis (meniu, SEO, forma). Rezultato fragmentą POST /asistentas grąžina atskiras
@@ -58,7 +57,10 @@ public class CalculatorController {
     }
 
     private void addComparison(CalculatorForm form, Model model) {
+        TaxEngine engine = TaxEngine.forYear(form.getYear());
         TaxComparison c = engine.compare(form.toInput());
+        model.addAttribute("rules", engine.rules());
+        model.addAttribute("years", TaxRules.supportedYears());
         model.addAttribute("c", c);
         boolean actual = form.toInput().method() == eu.atsidek.engine.ExpenseMethod.ACTUAL;
         model.addAttribute("r", actual ? c.actual() : c.flat());
